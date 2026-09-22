@@ -15,7 +15,7 @@ import uvicorn
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 # ==========================================
 # CẤU HÌNH LOGGING & HỆ THỐNG
@@ -34,6 +34,12 @@ GRAPH_PATH = PROJECT_ROOT / "models" / "baxat_mcdm_final.graphml"
 try:
     from src.CSDL.config.db_config import get_engine
     from src.api_clients.internal_auth import has_valid_internal_token
+    from src.module2_prediction.demo_flood_scenario import (
+        DemoScenarioError,
+        get_data_quality,
+        reset_demo_history,
+        run_demo_scenario,
+    )
     from src.utils.model_validation import validate_model_files
 except ImportError:
     logger.error("Không tìm thấy db_config. Hãy kiểm tra lại PYTHONPATH hoặc cấu trúc thư mục.")
@@ -240,6 +246,56 @@ class AdminRouteRequest(BaseModel):
     startLng: float
     endLat: float
     endLng: float
+
+
+class DemoFloodScenarioRequest(BaseModel):
+    scenarioName: str = Field(default="Kịch bản mưa tùy chỉnh", min_length=1, max_length=160)
+    baselineDate: str | None = None
+    uniformRainMm: float | None = Field(default=None, ge=0, le=500)
+    rainYTyMm: float | None = Field(default=None, ge=0, le=500)
+    rainSangMaSaoMm: float | None = Field(default=None, ge=0, le=500)
+    rainTrinhTuongMm: float | None = Field(default=None, ge=0, le=500)
+    rainBatXatMm: float | None = Field(default=None, ge=0, le=500)
+    soilSaturationPct: float = Field(default=70, ge=0, le=100)
+    durationHours: float = Field(default=6, ge=1, le=168)
+    manualWaterRiseM: float = Field(default=0, ge=-5, le=10)
+    simulationNote: str | None = Field(default=None, max_length=500)
+
+
+@app.get('/api/v1/ai/demo/data-quality')
+def demo_data_quality():
+    try:
+        return {"status": "success", "data": get_data_quality()}
+    except DemoScenarioError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except Exception as error:
+        logger.exception("Lỗi kiểm tra dữ liệu demo: %s", error)
+        raise HTTPException(status_code=500, detail="Không kiểm tra được dữ liệu demo") from error
+
+
+@app.post('/api/v1/ai/demo/reset')
+def demo_reset():
+    try:
+        return {"status": "success", "data": reset_demo_history()}
+    except DemoScenarioError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except Exception as error:
+        logger.exception("Lỗi khôi phục dữ liệu demo: %s", error)
+        raise HTTPException(status_code=500, detail="Không khôi phục được dữ liệu demo") from error
+
+
+@app.post('/api/v1/ai/demo/scenarios')
+def demo_scenario(request: DemoFloodScenarioRequest):
+    try:
+        return {
+            "status": "success",
+            "data": run_demo_scenario(request.model_dump()),
+        }
+    except DemoScenarioError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except Exception as error:
+        logger.exception("Lỗi chạy kịch bản demo: %s", error)
+        raise HTTPException(status_code=500, detail="Không chạy được kịch bản demo") from error
 
 # ==========================================
 # API ENDPOINT TÌM ĐIỂM SƠ TÁN

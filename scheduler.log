@@ -367,3 +367,7 @@ KeyError: 'avg_slope'
 
 2026-04-05 17:27:26,348 - SCHEDULER - INFO - KẾT THÚC CHU KỲ CẬP NHẬT
 2026-04-05 17:27:26,348 - SCHEDULER - INFO - Hệ thống Scheduler đã khởi động. Đang chờ đến giờ ...
+2026-09-22 01:36:31,810 - SCHEDULER - WARNING - AI_PIPELINE_INTERVAL_MINUTES='0' không hợp lệ; bỏ qua lịch chạy theo phút.
+2026-09-22 01:36:56,494 - SCHEDULER - WARNING - AI_PIPELINE_INTERVAL_MINUTES='0' không hợp lệ; bỏ qua lịch chạy theo phút.
+2026-09-22 01:39:56,201 - SCHEDULER - WARNING - AI_PIPELINE_INTERVAL_MINUTES='0' không hợp lệ; bỏ qua lịch chạy theo phút.
+2026-09-22 01:41:17,672 - SCHEDULER - WARNING - AI_PIPELINE_INTERVAL_MINUTES='0' không hợp lệ; bỏ qua lịch chạy theo phút.

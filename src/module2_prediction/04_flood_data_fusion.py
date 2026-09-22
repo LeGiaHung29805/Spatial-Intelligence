@@ -18,6 +18,7 @@ sys.path.append(str(PROJECT_ROOT))
 # Import cấu hình DB và các API Client từ Tầng Giao tiếp Mạng
 from src.CSDL.config.db_config import get_engine
 from src.api_clients.module2_api.weather_client import fetch_vc_history_range, fetch_soil_fatigue_api
+from src.utils.flood_history_normalizer import normalize_history
 
 STATIONS = {
     "Y_TY": {"lat": 22.615564, "lon": 103.581009},
@@ -78,12 +79,17 @@ def super_data_fusion_engine():
     today_str = now.strftime('%Y-%m-%d')
     logger.info("ĐANG ĐỒNG BỘ HỆ THỐNG ĐA NGUỒN...")
     
-    try:
-        with engine.begin() as conn:
-            conn.execute(text("DELETE FROM batxat_flood_simulation WHERE created_at < NOW() - INTERVAL '24 hours'"))
-    except Exception as e: pass
-
-    df_all = pd.read_csv(FULL_HISTORY_CSV, parse_dates=['datetime']).set_index('datetime').sort_index() if FULL_HISTORY_CSV.exists() else pd.DataFrame()
+    if FULL_HISTORY_CSV.exists():
+        source_history = pd.read_csv(FULL_HISTORY_CSV, low_memory=False, float_precision='round_trip')
+        canonical_columns = source_history.columns.tolist()
+        source_history, _ = normalize_history(
+            source_history,
+            expected_columns=canonical_columns,
+        )
+        df_all = source_history.set_index('datetime').sort_index()
+    else:
+        canonical_columns = None
+        df_all = pd.DataFrame()
 
     lookback_days = 15
     start_check_dt = (now - timedelta(days=lookback_days)).replace(hour=0, minute=0, second=0, microsecond=0)
@@ -115,37 +121,53 @@ def super_data_fusion_engine():
 
     df_all = df_all.replace(-999.0, np.nan).sort_index()
     for name in STATIONS.keys():
-        df_all[f'precip_{name}'] = df_all[f'precip_{name}'].fillna(0)
+        # Missing rainfall must remain missing so validation can stop the write;
+        # zero means an observed dry day, not an unavailable provider response.
+        df_all[f'precip_{name}'] = pd.to_numeric(df_all[f'precip_{name}'], errors='coerce')
         df_all[f'soil_{name}'] = df_all.get(f'soil_{name}', pd.Series(0.5, index=df_all.index)).ffill().fillna(0.5)
-        df_all[f'soil_fatigue_{name}'] = df_all.get(f'soil_fatigue_{name}', pd.Series(0.0, index=df_all.index)).fillna(0.0)
+        df_all[f'soil_fatigue_{name}'] = pd.to_numeric(
+            df_all.get(f'soil_fatigue_{name}', pd.Series(np.nan, index=df_all.index)),
+            errors='coerce'
+        )
         
         df_all[f'precip_3d_{name}'] = df_all[f'precip_{name}'].rolling(window=3, min_periods=1).sum().fillna(0)
         df_all[f'precip_5d_{name}'] = df_all[f'precip_{name}'].rolling(window=5, min_periods=1).sum().fillna(0)
         df_all[f'interaction_risk_{name}'] = df_all[f'precip_3d_{name}'] * df_all[f'soil_{name}']
 
-    for col in ['elevation', 'slope', 'landcover', 'is_event']:
+    for col in ['elevation', 'slope', 'landcover', 'runoff_coefficient']:
         if col in df_all.columns:
             df_all[col] = df_all[col].ffill().fillna(0)
 
-    df_all['basin_precip'] = (df_all['precip_Y_TY']*0.4 + df_all['precip_SANG_MA_SAO']*0.2 + 
-                               df_all['precip_TRINH_TUONG']*0.2 + df_all['precip_BAT_XAT']*0.2)
+    df_all['basin_rainfall_mm'] = (df_all['precip_Y_TY']*0.4 + df_all['precip_SANG_MA_SAO']*0.2 +
+                                   df_all['precip_TRINH_TUONG']*0.2 + df_all['precip_BAT_XAT']*0.2)
+    df_all['basin_precip'] = df_all['basin_rainfall_mm'] * df_all['runoff_coefficient']
     df_all['day_of_year'] = df_all.index.dayofyear
     df_all['sin_season'] = np.sin(2 * np.pi * df_all['day_of_year'] / 365.25)
     df_all['cos_season'] = np.cos(2 * np.pi * df_all['day_of_year'] / 365.25)
-    df_all = df_all.fillna(0)
-
-    water_levels = [0]
-    for p in df_all['basin_precip']:
-        water_levels.append(p + (0.85 * water_levels[-1]))
-    df_all['water_level'] = water_levels[1:]
+    # Do not blanket-fill optional forecast/provenance fields with zero.
+    # Their null value carries the meaning "not available".
+    risk_driver_column = 'water_index_legacy' if 'water_index_legacy' in df_all.columns else 'basin_precip'
 
     logger.info("Đang mô phỏng thiệt hại bằng AI (Direct DB Query)...")
     sync_mask = df_all.index >= gap_start_dt
     if sync_mask.any():
         df_all.loc[sync_mask, 'impact_score'] = [
-            get_dynamic_impact_score(wl, engine) for wl in df_all.loc[sync_mask, 'water_level']
+            get_dynamic_impact_score(wl, engine) for wl in df_all.loc[sync_mask, risk_driver_column]
         ]
-    df_all['impact_score'] = df_all['impact_score'].fillna(0)
+
+    # Validate the complete candidate before any database or file write.
+    candidate = df_all.reset_index()
+    normalized, normalization_report = normalize_history(
+        candidate,
+        expected_columns=canonical_columns,
+    )
+    df_all = normalized.set_index('datetime')
+
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM batxat_flood_simulation WHERE created_at < NOW() - INTERVAL '24 hours'"))
+    except Exception as e:
+        logger.warning("Không thể dọn dữ liệu mô phỏng cũ: %s", e)
 
     try:
         with engine.begin() as conn:
@@ -166,13 +188,25 @@ def super_data_fusion_engine():
                     VALUES (:bp, :wl, :is, :rd)
                     ON CONFLICT (record_date) DO UPDATE SET 
                     basin_precip=EXCLUDED.basin_precip, estimated_water_level=EXCLUDED.estimated_water_level, real_impact_score=EXCLUDED.real_impact_score;
-                """), {'bp': float(row['basin_precip']), 'wl': float(row['water_level']), 
+                """), {'bp': float(row['basin_precip']), 'wl': float(row[risk_driver_column]),
                        'is': float(row['impact_score']), 'rd': curr_date})
         logger.info(f"Đã đồng bộ CSDL thành công đến ngày {today_str}!")
     except Exception as e: logger.error(f"Lỗi nạp CSDL: {e}")
 
-    df_all.reset_index().to_csv(FULL_HISTORY_CSV, index=False)
-    df_all.tail(750).reset_index().to_csv(ACTIVE_CONTEXT_CSV, index=False)
+    temporary_history = FULL_HISTORY_CSV.with_suffix('.csv.tmp')
+    normalized.to_csv(
+        temporary_history,
+        index=False,
+        date_format='%Y-%m-%d',
+        float_format='%.17g',
+        lineterminator='\n',
+    )
+    os.replace(temporary_history, FULL_HISTORY_CSV)
+    normalized.tail(750).to_csv(ACTIVE_CONTEXT_CSV, index=False)
+    logger.info(
+        "Chuẩn hóa PASS: %s dòng, không trùng ngày, không có khoảng trống lịch.",
+        normalization_report['rowsAfter'],
+    )
     
     if SPATIAL_DATA_CSV.exists():
         df_spatial = pd.read_csv(SPATIAL_DATA_CSV)

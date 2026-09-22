@@ -50,6 +50,16 @@ class PredictionFeatureTests(unittest.TestCase):
         self.assertEqual(prepared.loc[1, "precip_Y_TY_lag1"], 10.0)
         self.assertEqual(prepared.loc[0, "precip_Y_TY_lag1"], 0.0)
 
+    def test_canonical_history_recreates_legacy_water_index(self):
+        history = flood_history().drop(columns=["water_level"])
+        prepared = prepare_flood_feature_frame(history)
+        expected = []
+        previous = 0.0
+        for precipitation in history["basin_precip"]:
+            previous = float(precipitation) + 0.85 * previous
+            expected.append(previous)
+        np.testing.assert_allclose(prepared["water_level"], expected)
+
     def test_landslide_contract_uses_real_db_fields(self):
         buildings = pd.DataFrame(
             {

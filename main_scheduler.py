@@ -22,21 +22,29 @@ def run_script(script_path):
         # Sử dụng sys.executable để đảm bảo dùng đúng Python trong .venv
         result = subprocess.run([sys.executable, script_path], check=True, capture_output=True, text=True)
         logging.info(f"Hoàn thành: {script_path}\n{result.stdout}")
+        return True
     except subprocess.CalledProcessError as e:
         logging.error(f"LỖI KHI CHẠY {script_path}:\n{e.stderr}")
+        return False
 
 def daily_ai_pipeline():
     """Chuỗi công việc tự động mỗi ngày của AI-Service"""
     logging.info(" BẮT ĐẦU CHU KỲ CẬP NHẬT AI HÀNG NGÀY ")
     
     # Gọi API lấy thời tiết và đồng bộ CSDL
-    run_script(os.path.join("src", "module2_prediction", "04_flood_data_fusion.py"))
+    if not run_script(os.path.join("src", "module2_prediction", "04_flood_data_fusion.py")):
+        logging.error("DỪNG CHU KỲ: dữ liệu chưa vượt qua kiểm tra chuẩn hóa.")
+        return
     
     # Kích hoạt AI dự báo ngập lụt & sạt lở (Bước này sẽ trigger SpringBoot)
-    run_script(os.path.join("src", "module2_prediction", "06_integrated_risk_prediction.py"))
+    if not run_script(os.path.join("src", "module2_prediction", "06_integrated_risk_prediction.py")):
+        logging.error("DỪNG CHU KỲ: bước dự báo rủi ro thất bại.")
+        return
     
     # Cập nhật lại đồ thị giao thông (MCDM Cost) dựa trên rủi ro mới
-    run_script(os.path.join("src", "module3_routing", "08_ahp_weighting.py"))
+    if not run_script(os.path.join("src", "module3_routing", "08_ahp_weighting.py")):
+        logging.error("DỪNG CHU KỲ: chưa cập nhật chi phí tuyến đường.")
+        return
     
     logging.info("KẾT THÚC CHU KỲ CẬP NHẬT")
 

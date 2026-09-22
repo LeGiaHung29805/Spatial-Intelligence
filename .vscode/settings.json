@@ -1,4 +1,7 @@
 {
+    "python.defaultInterpreterPath": "E:\\NCKH\\GuardBaXat\\Spatial-Intelligence\\.venv\\Scripts\\python.exe",
+    "python.terminal.activateEnvironment": true,
+    "python.testing.unittestEnabled": true,
     "python.analysis.extraPaths": [
         "./src/CSDL"
     ]

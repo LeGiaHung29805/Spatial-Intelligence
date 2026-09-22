@@ -80,6 +80,21 @@ def prepare_flood_feature_frame(history: pd.DataFrame) -> pd.DataFrame:
         raise ValueError("Flood history contains invalid datetime values")
     frame = frame.sort_values("datetime").reset_index(drop=True)
 
+    # The canonical 210-column history deliberately does not expose the old
+    # ``water_level`` field because it is a model-derived index, not a physical
+    # gauge measurement.  Legacy LSTM artifacts still require that input, so
+    # recreate the original deterministic recurrence at inference time without
+    # polluting the canonical data contract.
+    if "water_level" not in frame.columns:
+        require_columns(frame, ["basin_precip"], "Flood history")
+        basin = pd.to_numeric(frame["basin_precip"], errors="coerce").fillna(0.0)
+        water_level = []
+        previous = 0.0
+        for precipitation in basin.to_numpy(dtype=float):
+            previous = float(precipitation) + 0.85 * previous
+            water_level.append(previous)
+        frame["water_level"] = water_level
+
     lag_sources = [
         f"{variable}_{station}"
         for station in LAG_STATIONS

@@ -101,11 +101,26 @@ def get_latest_ai_risks(engine) -> tuple:
     try:
         with engine.connect() as conn:
             res = conn.execute(query).fetchone()
-            if res:
-                return float(res.flood_risk_pct) / 100, float(res.landslide_risk_pct) / 100
-    except Exception as e:
-        logger.error(f"Lỗi lấy rủi ro từ DB: {e}")
-    return 0.5, 0.5 # Mặc định lấy 50% nếu hệ thống Database gặp sự cố
+    except Exception as error:
+        raise RuntimeError(
+            "Không đọc được rủi ro AI từ batxat_daily_risk; "
+            "không cập nhật chi phí đường."
+        ) from error
+
+    if res is None:
+        raise RuntimeError(
+            "batxat_daily_risk chưa có bản ghi; không cập nhật chi phí đường."
+        )
+
+    flood_pct = float(res.flood_risk_pct)
+    landslide_pct = float(res.landslide_risk_pct)
+    if not np.isfinite([flood_pct, landslide_pct]).all():
+        raise RuntimeError("Rủi ro AI không phải số hữu hạn; không cập nhật chi phí đường.")
+    if not (0 <= flood_pct <= 100 and 0 <= landslide_pct <= 100):
+        raise RuntimeError(
+            "Rủi ro AI nằm ngoài miền 0-100%; không cập nhật chi phí đường."
+        )
+    return flood_pct / 100, landslide_pct / 100
 
 
 def load_compatible_graph():
@@ -256,4 +271,5 @@ def apply_mcdm_to_enriched_graph() -> bool:
     return True
 
 if __name__ == "__main__":
-    apply_mcdm_to_enriched_graph()
+    if not apply_mcdm_to_enriched_graph():
+        raise SystemExit(1)
