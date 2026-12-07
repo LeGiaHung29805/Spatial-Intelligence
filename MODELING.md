@@ -1,6 +1,6 @@
 # Dữ liệu, huấn luyện và dự báo AI
 
-[Trang dự án](../README.md) · [Demo Yagi trực tiếp](yagi-demo.md) · [Kiến trúc](architecture.md) · [Hướng dẫn chạy](quickstart.md)
+[Trang dự án](README.md) · [Demo Yagi trực tiếp](YAGI-DEMO.md) · [Kiến trúc](ARCHITECTURE.md) · [Hướng dẫn chạy](QUICKSTART.md)
 
 Guard Bát Xát giải hai bài toán học khác nhau. **LSTM** học diễn biến lũ từ chuỗi ngày. **Random Forest** chấm nguy cơ sạt lở cho từng vị trí từ đặc trưng địa hình và thời tiết. Điểm mô hình, độ sâu ngập và tuyến sơ tán có đơn vị tính và phép đánh giá riêng.
 
@@ -13,7 +13,7 @@ Guard Bát Xát giải hai bài toán học khác nhau. **LSTM** học diễn bi
 | Bản tin mưa và lưu lượng GloFAS | Mưa dự báo theo hạn và bộ nhớ lưu lượng có độ trễ | Khóa theo ngày phát hành `D`. Mưa dự báo cho `D+1` có thể dùng nếu bản tin đã có ở `D`. Mưa quan trắc xảy ra sau `D` nằm ngoài cửa sổ đầu vào. |
 | DEM, lớp phủ, mạng nước và công trình | Cao độ, độ dốc, lớp phủ, khoảng cách tới nước | Ghi hệ tọa độ và độ phân giải, giữ thứ tự cột của artifact, kiểm tra giá trị thiếu trước khi ghép dữ liệu theo vị trí. |
 
-Kiểm toán phát hiện **77,04%** ngày có mưa trong bản ban đầu trùng giá trị ở cả bốn điểm. Nhóm phục hồi từ một nguồn ERA5 nhất quán và bổ sung ngày khuyết. Tỷ lệ trùng còn **0,03%** trong bản phục hồi. Bản gốc, nguồn thay thế, checksum và cờ chất lượng được lưu để truy vết. Đặc trưng tích lũy được tính lại sau khi sửa chuỗi mưa. [Mã hợp nhất dữ liệu lũ](../src/module2_prediction/04_flood_data_fusion.py)
+Kiểm toán phát hiện **77,04%** ngày có mưa trong bản ban đầu trùng giá trị ở cả bốn điểm. Nhóm phục hồi từ một nguồn ERA5 nhất quán và bổ sung ngày khuyết. Tỷ lệ trùng còn **0,03%** trong bản phục hồi. Bản gốc, nguồn thay thế, checksum và cờ chất lượng được lưu để truy vết. Đặc trưng tích lũy được tính lại sau khi sửa chuỗi mưa. [Mã hợp nhất dữ liệu lũ](src/module2_prediction/04_flood_data_fusion.py)
 
 **Định nghĩa nhãn theo đầu ra cần dự đoán.** Với đầu ra khởi phát lũ, `yₖ(D)=1` khi một đợt đã xác minh bắt đầu đúng vào ngày `D+k`. Nếu đợt lũ đang diễn ra, các ngày tiếp theo có thể hữu ích cho mục tiêu trạng thái ngập, còn nhãn khởi phát vẫn gắn với ngày bắt đầu. Ngày thiếu chứng cứ giữ trạng thái chưa xác nhận. Mẫu dương dùng để tập luyện, thời điểm đối chứng và bằng chứng sự kiện có vai trò riêng.
 
@@ -24,7 +24,7 @@ Artifact gốc đã đối chiếu có đầu vào **`[batch, 5, 10]`**. Scaler 
 1. **Tạo mẫu theo thời gian.** Năm hàng liên tiếp tạo một tensor `5 × 10`. Mẫu được ghép với nhãn của ngày tiếp theo. Quy trình báo cáo chia các cửa sổ **80/20 theo thứ tự thời gian**.
 2. **Cân bằng tập huấn luyện.** Chuyển tensor train từ `[N, 5, 10]` thành `[N, 50]` để SMOTE nội suy mẫu dương, rồi đưa về tensor 3D. Phần 20% cuối giữ nguyên dữ liệu thực.
 3. **Học diễn biến trong cửa sổ.** LSTM **64 nút** trả chuỗi trạng thái cho tầng **32 nút**. Tầng hai rút cửa sổ thành một vector. Hai lớp dropout **0,30** giảm phụ thuộc vào một số nút. Dense sigmoid xuất một điểm trong khoảng 0–1. Artifact có **31.649 tham số**. Quy trình dùng Adam, binary cross-entropy và early stopping theo `val_loss`.
-4. **Đọc kết quả theo thiết kế cũ.** Báo cáo ghi **77% precision**, **81% recall**, **79% F1** và **0,9712 ROC-AUC** trên phần kiểm thử theo mẫu. Script cổ điển công khai khớp Min-Max trước lúc chia cửa sổ và dùng phần cuối cho `validation_data`. Các số trên phù hợp để trích dẫn như kết quả lịch sử theo quy trình đó. Ở nhánh nghiên cứu sau, tách khâu fit scaler, hiệu chuẩn và kiểm thử theo thời gian giúp kiểm soát hai nguồn rò rỉ này. [Mã huấn luyện](../src/module2_prediction/05_train_lstm_flood.py) · [Mã đánh giá](../src/module2_prediction/05b_model_evaluation.py)
+4. **Đọc kết quả theo thiết kế cũ.** Báo cáo ghi **77% precision**, **81% recall**, **79% F1** và **0,9712 ROC-AUC** trên phần kiểm thử theo mẫu. Script cổ điển công khai khớp Min-Max trước lúc chia cửa sổ và dùng phần cuối cho `validation_data`. Các số trên phù hợp để trích dẫn như kết quả lịch sử theo quy trình đó. Ở nhánh nghiên cứu sau, tách khâu fit scaler, hiệu chuẩn và kiểm thử theo thời gian giúp kiểm soát hai nguồn rò rỉ này. [Mã huấn luyện](src/module2_prediction/05_train_lstm_flood.py) · [Mã đánh giá](src/module2_prediction/05b_model_evaluation.py)
 
 ## 3. Huấn luyện nhiều hạn trong nhánh nghiên cứu V16
 
@@ -52,7 +52,7 @@ Mốc nghiên cứu giữ **V16 + nhánh bổ sung Alpha090 đã hiệu chuẩn*
 
 **Tạo nhãn thực nghiệm.** Một thử nghiệm RF6 tái lập giao thức mô phỏng trên **1.000 điểm không gian**, tạo **100.000 kịch bản** từ mưa ba ngày trong khoảng **0–200 mm** và độ ẩm đất **0,3–0,9**. Nhãn theo quy tắc tăng theo độ dốc, mưa, mức gần nguồn nước và nhiễu đã định trước. Biến thể sáu đầu vào giúp pipeline đối chiếu được lớp phủ trong huấn luyện và suy luận. Nhãn mô phỏng được xác định bởi quy tắc, nên mức quan trọng của một cột còn phụ thuộc vào chính cách đặt nhãn.
 
-**Cách hiểu kết quả.** Kết quả tái lập quy trình RF **gốc** là **98,76% accuracy** trên phần kiểm thử và **98,01% trung bình qua 5 fold** trên bộ kịch bản. Để đánh giá khái quát ngoài thực địa cần nhãn sạt lở quan trắc độc lập và chia theo khu vực hoặc sự kiện. Trong Yagi, RF6 nhận mưa ba ngày khoảng **244,60 mm**, vượt miền mô phỏng **0–200 mm** của giao thức trên. Điểm RF ở khung này được đọc như điểm kịch bản ngoài miền đã dùng để mô phỏng huấn luyện. [Mã Random Forest](../src/module2_prediction/02_train_random_forest.py)
+**Cách hiểu kết quả.** Kết quả tái lập quy trình RF **gốc** là **98,76% accuracy** trên phần kiểm thử và **98,01% trung bình qua 5 fold** trên bộ kịch bản. Để đánh giá khái quát ngoài thực địa cần nhãn sạt lở quan trắc độc lập và chia theo khu vực hoặc sự kiện. Trong Yagi, RF6 nhận mưa ba ngày khoảng **244,60 mm**, vượt miền mô phỏng **0–200 mm** của giao thức trên. Điểm RF ở khung này được đọc như điểm kịch bản ngoài miền đã dùng để mô phỏng huấn luyện. [Mã Random Forest](src/module2_prediction/02_train_random_forest.py)
 
 ## 5. Mô hình nào sinh ra điểm trên ảnh Yagi?
 
@@ -62,4 +62,4 @@ Mốc nghiên cứu giữ **V16 + nhánh bổ sung Alpha090 đã hiệu chuẩn*
 | **RF6 #78 trên 17.950 công trình** | Suy luận theo sáu biến, có lớp phủ đất. Điểm cao nhất trong khung là **64,97/100**. Điểm theo nhà và đường phục vụ xếp hạng nguy cơ trong mô phỏng. |
 | **307 nhà ngập và 650 đoạn đường bị chặn** | SCS-CN, cao độ mô phỏng **88 m** và phép giao không gian tạo lớp tác động. Cao độ mô phỏng và độ sâu tại một công trình là hai đại lượng riêng. AHP dùng lớp nguy cơ đường để tìm điểm và tuyến cho khung này. |
 
-Ảnh Yagi được chụp khi ứng dụng thực sự chạy qua dữ liệu lịch sử. Snapshot có `trainingEligible=false` và được đánh dấu `DEMO`. Xem [ảnh từng màn hình và cách tái hiện](yagi-demo.md).
+Ảnh Yagi được chụp khi ứng dụng thực sự chạy qua dữ liệu lịch sử. Snapshot có `trainingEligible=false` và được đánh dấu `DEMO`. Xem [ảnh từng màn hình và cách tái hiện](YAGI-DEMO.md).

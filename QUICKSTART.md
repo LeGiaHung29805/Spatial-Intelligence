@@ -1,6 +1,6 @@
 # Hướng dẫn chạy Guard Bát Xát
 
-[Trang dự án](../README.md) · [Kiến trúc và công nghệ](architecture.md) · [Dữ liệu và huấn luyện](modeling.md)
+[Trang dự án](README.md) · [Kiến trúc và công nghệ](ARCHITECTURE.md) · [Dữ liệu và huấn luyện](MODELING.md)
 
 ## Kiểm tra nhanh trong repo AI
 
@@ -17,13 +17,13 @@ python -m venv .venv
 | Safety | 0,0194 | CR < 0,1 |
 | Rescue | 0,0096 | CR < 0,1 |
 
-Sau khi đã cài NumPy, phép tính chạy offline và không cần PostgreSQL, Redis, khóa API hay checkpoint mô hình. [Mã kiểm tra](../src/module3_routing/test_ahp_cr.py)
+Sau khi đã cài NumPy, phép tính chạy offline và không cần PostgreSQL, Redis, khóa API hay checkpoint mô hình. [Mã kiểm tra](src/module3_routing/test_ahp_cr.py)
 
 ## Chuẩn bị môi trường tích hợp
 
 | Thành phần | Môi trường tham chiếu | Nguồn |
 | --- | --- | --- |
-| Dịch vụ AI | Python 3.13 theo Dockerfile, các phụ thuộc trong `requirements-runtime.txt` | [Repo AI](https://github.com/LeGiaHung29805/Spatial-Intelligence) · [Phụ thuộc runtime](../requirements-runtime.txt) |
+| Dịch vụ AI | Python 3.13 theo Dockerfile, các phụ thuộc trong `requirements-runtime.txt` | [Repo AI](https://github.com/LeGiaHung29805/Spatial-Intelligence) · [Phụ thuộc runtime](requirements-runtime.txt) |
 | Backend | JDK 17 và Maven Wrapper có sẵn | [Repo và hướng dẫn backend](https://github.com/LeGiaHung29805/GuardBatXat#readme) |
 | Frontend | Node.js **20.9 trở lên** theo yêu cầu của phiên bản Next.js đã khóa, npm | [Repo frontend](https://github.com/LeGiaHung29805/GuardBatXat-Client) · [Lockfile](https://github.com/LeGiaHung29805/GuardBatXat-Client/blob/main/package-lock.json) |
 | Dữ liệu chạy demo | PostgreSQL có PostGIS và schema tương thích, Redis, đồ thị đường và artifact đã chuẩn bị cho vùng nghiên cứu | [Compose và cấu hình tham chiếu](https://github.com/LeGiaHung29805/GuardBatXat/blob/main/docker-compose.yml) |

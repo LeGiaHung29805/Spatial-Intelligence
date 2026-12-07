@@ -1,6 +1,6 @@
 # Kiến trúc và công nghệ
 
-[Trang dự án](../README.md) · [Hướng dẫn chạy](quickstart.md) · [Dữ liệu và huấn luyện](modeling.md)
+[Trang dự án](README.md) · [Hướng dẫn chạy](QUICKSTART.md) · [Dữ liệu và huấn luyện](MODELING.md)
 
 Guard Bát Xát chuyển dữ liệu khí tượng và địa hình thành thông tin có thể dùng ở cấp công trình và đoạn đường. Repo AI tính nguy cơ và phương án. Backend tích hợp dữ liệu, xác thực và cấp snapshot cho frontend. Frontend trình bày phạm vi tác động, điểm tiếp nhận và các phương án di chuyển.
 
@@ -46,6 +46,6 @@ flowchart LR
 
 ## Điểm vào mã nguồn
 
-- **Dữ liệu GIS và mô hình.** [Tiền xử lý GIS](../src/module1_data_prep/) · [Hợp nhất dữ liệu lũ](../src/module2_prediction/04_flood_data_fusion.py) · [Huấn luyện LSTM](../src/module2_prediction/05_train_lstm_flood.py) · [Random Forest](../src/module2_prediction/02_train_random_forest.py)
-- **Đồ thị và API.** [Tạo đồ thị đường](../src/module3_routing/07_shp_to_graph.py) · [Trọng số AHP](../src/module3_routing/08_ahp_weighting.py) · [FastAPI sơ tán và định tuyến](../src/api_clients/module3_api/routing_nearest.py)
+- **Dữ liệu GIS và mô hình.** [Tiền xử lý GIS](src/module1_data_prep/) · [Hợp nhất dữ liệu lũ](src/module2_prediction/04_flood_data_fusion.py) · [Huấn luyện LSTM](src/module2_prediction/05_train_lstm_flood.py) · [Random Forest](src/module2_prediction/02_train_random_forest.py)
+- **Đồ thị và API.** [Tạo đồ thị đường](src/module3_routing/07_shp_to_graph.py) · [Trọng số AHP](src/module3_routing/08_ahp_weighting.py) · [FastAPI sơ tán và định tuyến](src/api_clients/module3_api/routing_nearest.py)
 - **Ứng dụng tích hợp.** [Spring Boot](https://github.com/LeGiaHung29805/GuardBatXat) · [Next.js WebGIS](https://github.com/LeGiaHung29805/GuardBatXat-Client)
