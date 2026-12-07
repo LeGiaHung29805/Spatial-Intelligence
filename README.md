@@ -4,6 +4,10 @@
 
 **Lê Gia Hưng · Leader kiêm Tech Lead.** Dẫn dắt nhóm và định hướng kỹ thuật cho luồng dữ liệu, huấn luyện mô hình và tích hợp AI với WebGIS. Sinh viên chịu trách nhiệm thực hiện chính và tác giả đứng đầu bài báo của đề tài.
 
+![Demo Yagi tại Bát Xát từ dự báo nguy cơ lũ đến lựa chọn tuyến và điểm sơ tán](docs/readme-assets/yagi-demo.gif)
+
+*Khung mô phỏng ngày 09/09/2024, dựng từ ảnh chụp giao diện đang chạy.* [Xem 6 màn hình](#ảnh-chụp-demo-yagi)
+
 [![AI và GIS · Python](https://img.shields.io/badge/AI_%26_GIS-Python-0F766E?style=flat-square&logo=python&logoColor=white)](src)
 [![Backend · Spring Boot](https://img.shields.io/badge/Backend-Spring_Boot-1D4ED8?style=flat-square&logo=springboot&logoColor=white)](https://github.com/LeGiaHung29805/GuardBatXat)
 [![Frontend · Next.js](https://img.shields.io/badge/Frontend-Next.js-6D28D9?style=flat-square&logo=nextdotjs&logoColor=white)](https://github.com/LeGiaHung29805/GuardBatXat-Client)
