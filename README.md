@@ -4,9 +4,9 @@
 
 **Lê Gia Hưng · Leader kiêm Tech Lead.** Dẫn dắt nhóm và định hướng kỹ thuật cho luồng dữ liệu, huấn luyện mô hình và tích hợp AI với WebGIS. Sinh viên chịu trách nhiệm thực hiện chính và tác giả đứng đầu bài báo của đề tài.
 
-![Mô phỏng Yagi với một điểm A được tra cứu nguy cơ và dùng làm điểm xuất phát tới nơi sơ tán còn chỗ](docs/readme-assets/yagi-demo.gif)
+![Quay trực tiếp giao diện Guard Bát Xát khi tra cứu điểm A, tìm tuyến từ cùng vị trí và mở điểm sơ tán còn 82 chỗ](docs/readme-assets/yagi-demo.gif)
 
-*Mô phỏng Yagi ngày 09/09/2024 · 14 giây.* LSTM dự báo nguy cơ lũ, tra cứu xác định **điểm A có nguy cơ ngập rất cao**, rồi **AHP và Dijkstra** tìm tuyến từ chính A khoảng **430 m** tới **Tòa nhà #2116**, còn **82 chỗ**. [Xem 6 màn hình](#ảnh-chụp-demo-yagi)
+*Quay trực tiếp trên ứng dụng · Mô phỏng Yagi 09/09/2024 · 12 giây.* Tra cứu **điểm A** có nguy cơ ngập rất cao, bấm **Tìm điểm sơ tán** từ cùng vị trí và mở **Tòa nhà #2116** còn **82 chỗ**. [Xem 6 màn hình](#ảnh-chụp-demo-yagi)
 
 [![AI và GIS · Python](https://img.shields.io/badge/AI_%26_GIS-Python-0F766E?style=flat-square&logo=python&logoColor=white)](src)
 [![Backend · Spring Boot](https://img.shields.io/badge/Backend-Spring_Boot-1D4ED8?style=flat-square&logo=springboot&logoColor=white)](https://github.com/LeGiaHung29805/GuardBatXat)
